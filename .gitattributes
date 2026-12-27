@@ -12,3 +12,4 @@ lean-toolchain text eol=lf
 *.yaml text eol=lf
 *.md text eol=lf
 examples/iris/iris.csv text eol=lf
+examples/digits/digits.csv text eol=lf

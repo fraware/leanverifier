@@ -1,0 +1,42 @@
+# Does a counterexample stay inside the measurement range?
+
+For the 64-feature classifier trained to distinguish 3 from 8 in fold 0, row 123 is an 8. At radius 2 the unconstrained minimum score is −212237673. Restrict each coordinate to [0,16] and the minimum becomes 25686498365. Every label-changing input in that box must leave the measurement range in at least one coordinate. Magnitudes reflect integer scaling of the model. Only their signs matter.
+
+## Replay
+
+From the checkout run the following with Python 3.11+. The first command needs only the standard library. The remaining checks need uv, elan, the pinned Lean toolchain and mathlib.
+
+```bash
+python -I -S scripts/digits_replay.py
+uv sync --frozen --all-extras
+lake build
+uv run python -m pytest tests/integration/test_digits.py -v
+uv run leanverifier verify --exact --model examples/digits/64-flip-model.json --request examples/digits/64-flip-request.json --output ./digits-evidence
+```
+
+The last command expects exit 9 for a proved label change. Run `uv run leanverifier inspect ./digits-evidence --rerun` separately. Use a fresh output directory. To regenerate all records outside the checkout, add `--write /tmp/new-digits` to the first command with an unused path.
+
+## Study design
+
+The source is E. Alpaydin and C. Kaynak, [Optical Recognition of Handwritten Digits](https://doi.org/10.24432/C50P49), UCI, 1998, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The CSV is the uncompressed [scikit-learn 1.8.0 copy](https://github.com/scikit-learn/scikit-learn/blob/1.8.0/sklearn/datasets/data/digits.csv.gz) of the original test partition. We resplit these 1,797 records for cross-validation. These results are neither official test scores nor estimates of generalization to unseen writers.
+
+For each digit separately assign successive occurrences to folds 0 through 4 cyclically. For every unordered digit pair and held-out fold, train nearest-centroid classifiers on the other four folds. Use the original 64 counts and, separately, 16 sums of disjoint 2×2 blocks. In each representation expand the difference of squared distances into an affine score. Clear denominators by a positive factor. Predict the higher digit on a strictly positive score. All 450 fits and decisions use integer arithmetic.
+
+Each record is evaluated against nine alternative labels. Counts pool 16,173 paired decisions per representation per radius. The same records and training data recur. Treat these as descriptive paired comparisons. Each pooled coordinate moves by up to four times the original radius. The bounded variant intersects the pooled interval with [0,64] or each original interval with [0,16]. For pooled features this is a feature-space restriction, not the exact image of clipping individual pixels before pooling.
+
+| Features | Radius per original coordinate | Correct | Stable | Correct and stable | Stable within range | Correct and stable within range |
+|---:|---:|---:|---:|---:|---:|---:|
+| 16 | 1 | 15498 | 13574 | 13426 | 13723 | 13555 |
+| 16 | 2 | 15498 | 8364 | 8338 | 8903 | 8864 |
+| 16 | 3 | 15498 | 2866 | 2860 | 3586 | 3576 |
+| 64 | 1 | 15864 | 15301 | 15213 | 15488 | 15373 |
+| 64 | 2 | 15864 | 13358 | 13336 | 14048 | 14013 |
+| 64 | 3 | 15864 | 9303 | 9299 | 10838 | 10828 |
+
+At radius 2 the range restriction removes 690 of 2,815 apparent failures for the original features. This says nothing about whether any remaining perturbed vector resembles actual handwriting. Radii are exploratory.
+
+## What enters Lean
+
+The script checks every reference and both unconstrained endpoints against direct squared distances. It evaluates clipped endpoints by the same distance rule. The per-pair fold counts are in pair_folds.json. The integration test retrains and compares the fixture bytes. It runs the exact CLI on the first stable and first unstable held-out rows in file order for 3 versus 8, fold 0, radius 2, separately at each dimension. Selection is illustrative and conditioned on the outcome.
+
+The fifth check uses row 123 with the bounded box. Write each coordinate as midpoint plus half-width times t, with t in [−1,1]. Move the midpoint contribution into the bias and multiply each weight by its half-width. Python checks the endpoints and that the midpoint retains the original label. Lean checks the transformed rational classifier on the closed unit box. Data, training, aggregate counts and the transformation into that classifier remain outside the proof. The CLI itself retains its original closed-box semantics.

@@ -27,6 +27,10 @@ The [example classifier](examples/affine_binary/model.json) returns true exactly
 
 The endpoints follow by moving each coordinate in the direction that minimizes or maximizes its weighted term. The strict condition is sufficient. When it fails, **`not-certified` alone does not establish a label change**. This Python illustration produces no Lean proof. The verification steps below use the original request at radius 1/10.
 
+## Beyond Iris
+
+[Replay 16- and 64-feature digit classifiers](examples/digits/README.md). Inspect row 123, where the existence of a label change depends on whether the input must stay within the measurement range.
+
 ## Exact decision rule
 
 [The Lean theorem](LeanVerifier/Theorem/ExactBox.lean) proves both score endpoints are attained. Write s for the reference score and d for the radius times the sum of absolute weights. For nonnegative radii the label is constant throughout the closed box exactly when **s − d > 0 or s + d ≤ 0**. Zero belongs to the false class. Use `verify --exact` for this decision or omit the flag for the original strict certificate.
