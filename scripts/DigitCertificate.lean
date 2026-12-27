@@ -58,7 +58,7 @@ theorem mid_eq (xs : List Coord) (b : Int) :
   apply Finset.sum_congr rfl
   intro i _
   simp [boxMid, clipLo, clipHi, point, lo, hi, Int.cast_max, Int.cast_min]
-  <;> ring
+  ring
 
 theorem rad_eq (xs : List Coord) (b : Int) :
     (rad2 xs : Rat) = 2 * weightL1 (bounded xs b) := by
@@ -72,7 +72,7 @@ theorem rad_eq (xs : List Coord) (b : Int) :
   congr 1
   simp [bounded, normalizeBox, model, halfWidth, clipLo, clipHi, point, lo, hi,
     Int.cast_max, Int.cast_min]
-  <;> ring
+  ring
 
 def check (xs : List Coord) (b : Int) : Bool :=
   xs.length == 64 && xs.all (fun p => decide (0 ≤ p.2 ∧ p.2 ≤ 16)) &&
@@ -90,7 +90,7 @@ theorem sound (xs : List Coord) (b : Int) (h : check xs b = true) : Reversal xs 
   obtain ⟨⟨⟨hlen, hv⟩, hfull⟩, hclip⟩ := h
   have hx : InBox (fun _ => 0) (fun _ => 16) (point xs) := by
     intro i
-    unfold point
+    change 0 ≤ ((xs.get i).2 : Rat) ∧ ((xs.get i).2 : Rat) ≤ 16
     exact_mod_cast hv _ (List.get_mem xs i)
   refine ⟨hlen, hx, ?_, ?_⟩
   · have hf : (center xs b : Rat) ≤ radius xs ∧
