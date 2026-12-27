@@ -19,6 +19,15 @@ from tests.fixtures.builders import make_model, make_request
 pytestmark = pytest.mark.integration
 
 
+def diagnostics(out: Path) -> str:
+    """Surface elaboration errors even on disposable CI runners."""
+    return "\n".join(
+        (out / name).read_text(encoding="utf-8")[-4000:]
+        for name in ("generated-module.log", "lean-build.log", "axiom-report.txt")
+        if (out / name).is_file()
+    )
+
+
 def inputs(root: Path, center: int) -> list[str]:
     model = make_model([1, -1])
     request = make_request(model, [center, 0], "1/2")
@@ -90,7 +99,8 @@ def test_exact_ties_and_replay(tmp_path: Path, center: int, code: int) -> None:
     args = inputs(tmp_path, center)
     out = tmp_path / "evidence"
     assert main(["verify", *args, "--output", str(tmp_path / "strict")]) == 2
-    assert main(["verify", "--exact", *args, "--output", str(out)]) == code
+    actual = main(["verify", "--exact", *args, "--output", str(out)])
+    assert actual == code, diagnostics(out)
     result = inspect_bundle(out)
     assert result["status"] == ("verified" if code == 0 else "refuted")
     expected = {-1: None, 1: ["1/2", "1/2"], 0: ["1/2", "-1/2"]}
@@ -115,6 +125,7 @@ def test_exact_iris_decisions(tmp_path: Path, fold: int, row: int, code: int) ->
     request.write_text(json.dumps(make_request(json.loads(model.read_bytes()), point, "1/10")))
     out = tmp_path / "bundle"
     args = ["verify", "--exact", "--model", str(model), "--request", str(request)]
-    assert main([*args, "--output", str(out)]) == code
+    actual = main([*args, "--output", str(out)])
+    assert actual == code, diagnostics(out)
     result = inspect_bundle(out)
     assert result.get("counterexample") == (["47/10", "17/10"] if row == 70 else None)
