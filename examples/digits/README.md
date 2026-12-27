@@ -64,3 +64,37 @@ non-robustness and restricted robustness. The integration test audits each theor
 axioms. The [generator](../../scripts/digit_certificates.py) independently recomputes
 the pair-fold totals and the test pins the ordered population digest. Training,
 dataset identity, selection completeness and label accuracy remain Python checks.
+
+## Full population and training proof
+
+Run `uv run python -m pytest tests/integration/test_digit_study.py` after
+`lake build`. To inspect the standalone theorem, choose an unused output path.
+
+```bash
+uv run python -m scripts.digit_study /tmp/Study.lean
+lake env lean -j2 /tmp/Study.lean
+```
+
+[DigitStudy.lean](../../scripts/DigitStudy.lean) defines the experiment over
+within-class lists in CSV order. Lean uses occurrence modulo five to select the
+test fold and the complementary training rows. It checks all 50 class counts
+and coordinate sums. For each of 225 fits it checks the exported integer
+weights and bias up to a strictly positive divisor. For every rational query,
+the affine classifier selects the higher digit exactly when its squared
+distance to that centroid is smaller. Ties go to the lower digit.
+
+`Population.population` checks the ordered schedule against all five folds
+and every pair of distinct digits in ascending order. Each job evaluates
+every held-out row of its two classes. Its six proposed counts are checked
+by kernel reduction before Lean sums them. In order they are the number of
+decisions, correct predictions, full-box stable predictions, correct and
+full-box stable predictions, clipped stable predictions, and correct and
+clipped stable predictions. The proof covers the original 64 features at
+radius two. It includes the earlier 690 cases through the complete schedule.
+
+The [generator](../../scripts/digit_study.py) reads the pinned CSV, groups
+rows by label and emits literals. That transcription, the source labels,
+and the comparison to the two published 64-feature JSON exports remain
+outside Lean. The study does not establish writer independence or robustness
+to real-world transformations. The separate 690-case replay above retains
+its original selection boundary.

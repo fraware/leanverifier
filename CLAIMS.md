@@ -23,6 +23,7 @@ Reserve the word **Supported** for claims that pass the signed release-authoriza
 | LV-C010 | Higher-dimensional affine classifier replay | Implemented | Validation incomplete | examples/digits. Aggregate results use integer arithmetic. Five selected CLI checks. |
 | LV-C011 | Range-restricted rational box equivalence | Implemented | Validation incomplete | LeanVerifier/Theorem/RangeBox.lean, range_robust_iff. Reference in range and nonnegative radius. Row 123 in tests/integration/test_range_box.py. |
 | LV-C012 | Paired radius-two verdicts on 690 supplied digit decisions | Implemented | Validation incomplete | scripts/DigitCertificate.lean and tests/integration/test_digit_certificates.py. Selection and training outside Lean. |
+| LV-C013 | Complete 64-feature radius-two schedule, training and paired counts | Implemented | Validation incomplete | scripts/DigitStudy.lean and tests/integration/test_digit_study.py. Conditional on class-ordered data literals. |
 | LV-C009 | Exact v2 decision and replay | Implemented | Validation incomplete | docs/exact-contract.md. Lean proves stability or its negation. Lean checks the literal witness and Python recomputes it. |
 | LV-C008 | Offline calculation and five-fold Iris classifier replays | Implemented | Validation incomplete | examples/LeanVerifier.html and examples/iris. Only the fixed propositions in the Lean integration test enter the kernel. |
 
