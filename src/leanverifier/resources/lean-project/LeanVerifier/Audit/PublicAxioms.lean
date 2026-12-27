@@ -1,4 +1,4 @@
-import LeanVerifier.Theorem.AffineMarginRobustness
+import LeanVerifier.Theorem.ExactBox
 
 /-!
 # Public axiom inventory for supported theorems
@@ -23,6 +23,9 @@ theorem affine_margin_robustness_axioms_anchor
   affine_margin_robustness M x ε hε hmargin
 
 #print axioms affine_margin_robustness
+#print axioms boxCorner_mem
+#print axioms boxCorner_score
+#print axioms robust_iff_endpoints
 #print axioms abs_score_sub_score_le
 #print axioms classify_true_of_margin
 #print axioms classify_false_of_margin

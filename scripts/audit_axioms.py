@@ -24,6 +24,9 @@ FORBIDDEN_SUBSTRINGS = ("sorryAx", "Lean.trustCompiler", "sorry")
 # CLAIMS-referenced public theorems (library).
 LIBRARY_THEOREM_NAMES = [
     "LeanVerifier.AffineBinaryClassifier.affine_margin_robustness",
+    "LeanVerifier.AffineBinaryClassifier.boxCorner_mem",
+    "LeanVerifier.AffineBinaryClassifier.boxCorner_score",
+    "LeanVerifier.AffineBinaryClassifier.robust_iff_endpoints",
     "LeanVerifier.AffineBinaryClassifier.abs_score_sub_score_le",
     "LeanVerifier.AffineBinaryClassifier.classify_true_of_margin",
     "LeanVerifier.AffineBinaryClassifier.classify_false_of_margin",

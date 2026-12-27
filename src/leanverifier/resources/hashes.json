@@ -1,11 +1,12 @@
 {
   "lean-project/LeanVerifier.lean": "sha256:19260704c50a178d7c63d85ade76933c5c2fce644cd8ab969aa44e79af9e05b9",
-  "lean-project/LeanVerifier/Audit/PublicAxioms.lean": "sha256:16d0758e430a0761935872faf1db4b01e518353b24f3ddaa34907fe3cc46ca7d",
+  "lean-project/LeanVerifier/Audit/PublicAxioms.lean": "sha256:4facaf26c75480cf9ac9e4a6ff78668b623357f2b1d5ea37fc41ab857bb433bd",
   "lean-project/LeanVerifier/Data/Vector.lean": "sha256:489ce1f1a1e6f60ee043dc7c5294a42483f6c4d93382517c97bc2ef709f70adc",
   "lean-project/LeanVerifier/Model/AffineBinary.lean": "sha256:fa586bdbf76834f61b4efa7554bd5cb4532bf63422982207d699fe6c7053791c",
   "lean-project/LeanVerifier/Property/ClassificationRobustness.lean": "sha256:de35b43a35054a2ce6044ebb2e68cddb0050d9dec7c643d53a181cfae6ea4e56",
   "lean-project/LeanVerifier/Property/LinfBall.lean": "sha256:9ac5709d562c6fcf03012e7459b31127fe3444a9a60ef32c496fa67a39a1af17",
   "lean-project/LeanVerifier/Theorem/AffineMarginRobustness.lean": "sha256:9c1371cf12cfe792c067dfff5bdc0a37a9687806cd49e10a4bc8dbbe03f30aaa",
+  "lean-project/LeanVerifier/Theorem/ExactBox.lean": "sha256:ecbf2a554e073973020649d74967766649190c5cfd62c8236357f72a402e2fb9",
   "lean-project/lake-manifest.json": "sha256:e13fd1d077e8d2ff5370660c8e80b2a7656d29d4550f9fd4acae45bf83519e40",
   "lean-project/lakefile.toml": "sha256:8f24e44c8a24f89695bd20066709995ae9b36bc5d3abc9743943b0ee3c6a6789",
   "lean-project/lean-toolchain": "sha256:8e3538e0ab5f81a3ee04927d8838c8c674e0e112838b4b3ce87ec218143276af",
