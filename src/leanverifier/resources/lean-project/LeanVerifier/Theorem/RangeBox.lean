@@ -7,12 +7,16 @@ namespace LeanVerifier.AffineBinaryClassifier
 
 variable {n : Nat}
 
+/-- Coordinatewise closed interval membership. Reversed bounds give an empty box. -/
 def InBox (lo hi y : Vec n) : Prop := ∀ i, lo i ≤ y i ∧ y i ≤ hi i
 
+/-- Vector of rational midpoints of the coordinate intervals. -/
 def boxMid (lo hi : Vec n) : Vec n := fun i => (lo i + hi i) / 2
 
+/-- Half of each signed interval length, nonnegative for ordered bounds. -/
 def halfWidth (lo hi : Vec n) : Vec n := fun i => (hi i - lo i) / 2
 
+/-- Map a unit-cube parameter to the corresponding point in the box. -/
 def fromUnit (lo hi t : Vec n) : Vec n :=
   fun i => boxMid lo hi i + halfWidth lo hi i * t i
 
@@ -20,6 +24,7 @@ def fromUnit (lo hi t : Vec n) : Vec n :=
 def toUnit (lo hi y : Vec n) : Vec n :=
   fun i => if halfWidth lo hi i = 0 then 0 else (y i - boxMid lo hi i) / halfWidth lo hi i
 
+/-- The canonical parameter of every box member belongs to the closed unit cube. -/
 theorem toUnit_mem {lo hi y : Vec n} (hy : InBox lo hi y) :
     InLinfBall (fun _ => 0) 1 (toUnit lo hi y) := by
   intro i
@@ -37,6 +42,7 @@ theorem toUnit_mem {lo hi y : Vec n} (hy : InBox lo hi y) :
     unfold boxMid halfWidth
     constructor <;> linarith
 
+/-- The chosen parameter represents the original point even on singleton intervals. -/
 theorem fromUnit_toUnit {lo hi y : Vec n} (hy : InBox lo hi y) :
     fromUnit lo hi (toUnit lo hi y) = y := by
   funext i
@@ -50,6 +56,7 @@ theorem fromUnit_toUnit {lo hi y : Vec n} (hy : InBox lo hi y) :
   · rw [if_neg h, mul_comm (halfWidth lo hi i), div_mul_cancel₀ _ h]
     ring
 
+/-- Ordered endpoints ensure every unit parameter maps inside the box. -/
 theorem fromUnit_mem {lo hi t : Vec n} (ordered : ∀ i, lo i ≤ hi i)
     (ht : InLinfBall (fun _ => 0) 1 t) : InBox lo hi (fromUnit lo hi t) := by
   intro i
@@ -63,6 +70,7 @@ theorem fromUnit_mem {lo hi t : Vec n} (ordered : ∀ i, lo i ≤ hi i)
   simp only [fromUnit, boxMid, halfWidth] at hl hu ⊢
   constructor <;> linarith
 
+/-- The box equals the image of the whole closed unit cube under the diagonal map. -/
 theorem inBox_iff_unit_image {lo hi y : Vec n} (ordered : ∀ i, lo i ≤ hi i) :
     InBox lo hi y ↔ ∃ t, InLinfBall (fun _ => 0) 1 t ∧ fromUnit lo hi t = y := by
   constructor
@@ -71,14 +79,17 @@ theorem inBox_iff_unit_image {lo hi y : Vec n} (ordered : ∀ i, lo i ≤ hi i) 
   · rintro ⟨t, ht, rfl⟩
     exact fromUnit_mem ordered ht
 
+/-- Absorb the diagonal scaling into the weights and the translation into the bias. -/
 def normalizeBox (M : AffineBinaryClassifier n) (lo hi : Vec n) : AffineBinaryClassifier n :=
   ⟨fun i => M.weights i * halfWidth lo hi i, score M (boxMid lo hi)⟩
 
+/-- Substitution preserves the exact affine score for every parameter. -/
 theorem score_normalizeBox (M : AffineBinaryClassifier n) (lo hi t : Vec n) :
     score (normalizeBox M lo hi) t = score M (fromUnit lo hi t) := by
   simp only [normalizeBox, score, fromUnit, mul_add, Finset.sum_add_distrib, mul_assoc]
   ring
 
+/-- Score preservation includes the strict classifier’s tie at zero. -/
 theorem classify_normalizeBox (M : AffineBinaryClassifier n) (lo hi t : Vec n) :
     classify (normalizeBox M lo hi) t = classify M (fromUnit lo hi t) := by
   simp only [classify, score_normalizeBox]
@@ -99,9 +110,13 @@ theorem box_robust_iff (M : AffineBinaryClassifier n) {lo hi x : Vec n} (hx : In
     rwa [classify_normalizeBox, classify_normalizeBox, fromUnit_toUnit hy,
       fromUnit_toUnit hx] at he
 
+/-- Lower endpoints after intersecting a perturbation ball with the admissible range. -/
 def clipLo (x : Vec n) (ε : Rat) (l : Vec n) : Vec n := fun i => max (l i) (x i - ε)
+
+/-- Upper endpoints after intersecting a perturbation ball with the admissible range. -/
 def clipHi (x : Vec n) (ε : Rat) (u : Vec n) : Vec n := fun i => min (u i) (x i + ε)
 
+/-- Clipped membership is precisely the conjunction of the two closed constraints. -/
 theorem mem_clip_iff (x y l u : Vec n) (ε : Rat) :
     InBox (clipLo x ε l) (clipHi x ε u) y ↔ InLinfBall x ε y ∧ InBox l u y := by
   simp only [InBox, clipLo, clipHi, max_le_iff, le_min_iff, InLinfBall, abs_le]
@@ -116,6 +131,8 @@ theorem mem_clip_iff (x y l u : Vec n) (ε : Rat) :
     obtain ⟨hl, hu⟩ := hb i
     exact ⟨⟨(hr i).1, by linarith⟩, (hr i).2, by linarith⟩
 
+/-- For an admissible reference and nonnegative radius, range-restricted robustness
+is equivalent to ordinary unit-ball robustness of the normalized classifier. -/
 theorem range_robust_iff (M : AffineBinaryClassifier n) (x l u : Vec n) (ε : Rat)
     (hx : InBox l u x) (hε : 0 ≤ ε) :
     (∀ y, InLinfBall x ε y → InBox l u y → classify M y = classify M x) ↔

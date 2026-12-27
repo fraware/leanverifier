@@ -7,7 +7,7 @@
   "lean-project/LeanVerifier/Property/LinfBall.lean": "sha256:9ac5709d562c6fcf03012e7459b31127fe3444a9a60ef32c496fa67a39a1af17",
   "lean-project/LeanVerifier/Theorem/AffineMarginRobustness.lean": "sha256:9c1371cf12cfe792c067dfff5bdc0a37a9687806cd49e10a4bc8dbbe03f30aaa",
   "lean-project/LeanVerifier/Theorem/ExactBox.lean": "sha256:ca73708a2c6ec917a1f1bb13f325edff9fdc2e4b0682330522478864327e5978",
-  "lean-project/LeanVerifier/Theorem/RangeBox.lean": "sha256:15b89de20826a5908d8c4b2fa498ad0a745eb61d176a50fd959ed7284458143c",
+  "lean-project/LeanVerifier/Theorem/RangeBox.lean": "sha256:eb87b9c0fa2473397aaf8ab1480c9ed7556efb7c25f86c0cd82aca6661d2e549",
   "lean-project/lake-manifest.json": "sha256:e13fd1d077e8d2ff5370660c8e80b2a7656d29d4550f9fd4acae45bf83519e40",
   "lean-project/lakefile.toml": "sha256:8f24e44c8a24f89695bd20066709995ae9b36bc5d3abc9743943b0ee3c6a6789",
   "lean-project/lean-toolchain": "sha256:8e3538e0ab5f81a3ee04927d8838c8c674e0e112838b4b3ce87ec218143276af",
