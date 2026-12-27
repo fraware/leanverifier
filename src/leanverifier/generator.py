@@ -68,6 +68,46 @@ def _lean_vec(values: list[Fraction]) -> str:
     return f"(fun (i : Fin {n}) =>\n  match i with\n{arms})"
 
 
+def _cons_vec(values: list[Fraction]) -> str:
+    """Build a total vector by length-indexed constructors, with no catch-all case."""
+    parts = [
+        f"(Fin.cons (α := fun _ => Rat) (n := {len(values) - i - 1}) ({_lean_rat(value)})"
+        for i, value in enumerate(values)
+    ]
+    return "\n  ".join(parts) + " (fun _ : Fin 0 => (0 : Rat))" + ")" * len(parts)
+
+
+def _large_exact_proof(dimension: int, corner: list[str] | None, center_positive: bool) -> str:
+    """Unroll the finite sums before arithmetic so indices remain syntactic successors."""
+    expand = "Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.cons_zero, Fin.cons_succ"
+    reduce = f"simp only [score, weightL1, Vec.l1Norm, M, x, eps, {expand}]"
+    if corner is None:
+        return f"""theorem certified : LocallyRobustAt M x eps := by
+  rw [robust_iff_endpoints M x eps eps_nonneg]
+  {reduce}
+  norm_num"""
+    witness = _cons_vec([Fraction(v) for v in corner])
+    pos, nonpos = ("x", "candidatePoint") if center_positive else ("candidatePoint", "x")
+    return f"""def candidatePoint : Vec {dimension} := {witness}
+
+theorem certified : (¬ LocallyRobustAt M x eps) ∧ InLinfBall x eps candidatePoint ∧
+    classify M candidatePoint ≠ classify M x := by
+  refine ⟨?_, ?_, ?_⟩
+  · rw [robust_iff_endpoints M x eps eps_nonneg]
+    {reduce}
+    norm_num
+  · simp only [InLinfBall, Fin.forall_fin_succ, Fin.forall_fin_zero,
+      x, candidatePoint, eps, Fin.cons_zero, Fin.cons_succ, abs_le]
+    norm_num
+  · have hp : 0 < score M {pos} := by
+      simp only [score, M, {pos}, {expand}]
+      norm_num
+    have hn : ¬ 0 < score M {nonpos} := by
+      simp only [score, M, {nonpos}, {expand}]
+      norm_num
+    simp only [classify, decide_eq_true hp, decide_eq_false hn] <;> decide"""
+
+
 def counterexample(model: ModelManifest, request: RequestManifest) -> list[str] | None:
     """Return a label-changing corner, or None iff the whole box is stable."""
     x, eps = request.reference_input, request.epsilon
@@ -105,14 +145,25 @@ def render_module(
     if not _MODULE_RE.fullmatch(name):
         raise InvalidInputError(f"illegal module name: {name}")
 
-    weights = _lean_vec(model.weights)
+    large = exact and model.dimension > 8
+    vector = _cons_vec if large else _lean_vec
+    weights = vector(model.weights)
     bias = _lean_rat(model.bias)
-    xref = _lean_vec(request.reference_input)
+    xref = vector(request.reference_input)
     eps = _lean_rat(request.epsilon)
     fin_sum = _fin_sum_lemma(model.dimension)
 
     corner = counterexample(model, request) if exact else None
-    if corner is not None:
+    extra = ""
+    if large:
+        extra = (
+            "\nimport Mathlib.Data.Fin.Tuple.Basic\n"
+            "\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 4096"
+        )
+        proof = _large_exact_proof(
+            model.dimension, corner, score(model.weights, model.bias, request.reference_input) > 0
+        )
+    elif corner is not None:
         witness = _lean_vec([Fraction(v) for v in corner])
         # Split the absolute value before computing concrete rational inequalities.
         # Matching Fin coordinates mirrors the literal vectors' defining equations.
@@ -159,7 +210,7 @@ theorem certified : LocallyRobustAt M x eps :=
 -/
 import LeanVerifier.Theorem.{theorem_module}
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.NormNum{extra}
 
 namespace {name}
 

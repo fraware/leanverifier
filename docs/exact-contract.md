@@ -36,3 +36,7 @@ For manual auditing of an exact generated file, pass --exact alongside --generat
 2. Independently trace model digest, request digest, rational literals, theorem polarity, permitted dependencies and the bundle replay. Check a refutation with a changed witness and regenerated checksums. Confirm that a failed build or audit yields no verdict.
 
 Record the exact Git SHA, toolchain, conflicts, commands, findings and explicit scope of approval using the [formal review template](program/review/templates/formal-packet.md). Report LV-C007 and LV-C009 separately. Include the input translation boundary in the [generator packet](program/review/templates/generator-packet.md). CI and self-review do not count as external sign-off.
+
+## Larger exact modules
+
+Above eight features, exact generation uses length-indexed Fin.cons vectors and unfolds the sums before normalizing rational expressions. These generated modules use a finite four-million-heartbeat elaboration budget and a recursion-depth limit of 4096. Time and input size limits still apply. The schema ceiling is not a compilation guarantee. Reproduce earlier bundles with the original generator revision because inspection compares source bytes. The legacy strict generator is unchanged.

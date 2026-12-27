@@ -11,16 +11,16 @@ requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "Mateo Petel" }]
 dependencies = [
-  "jsonschema==4.23.0",
+  "jsonschema==4.26.0",
 ]
 
 [project.optional-dependencies]
 dev = [
-  "pytest==8.3.5",
-  "pytest-cov==6.0.0",
+  "pytest==9.1.1",
+  "pytest-cov==7.1.0",
   "hypothesis==6.130.8",
-  "ruff==0.11.2",
-  "mypy==1.15.0",
+  "ruff==0.16.0",
+  "mypy==2.3.0",
 ]
 build = [
   "build==1.2.2.post1",
