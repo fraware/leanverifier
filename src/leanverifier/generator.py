@@ -9,7 +9,7 @@ import tempfile
 from fractions import Fraction
 from pathlib import Path
 
-from leanverifier.canonicalize import canonicalize_rational, module_token
+from leanverifier.canonicalize import canonicalize_rational, l1_norm, module_token, score
 from leanverifier.errors import InvalidInputError
 from leanverifier.limits import (
     CODE_RESOURCE_DIMENSION,
@@ -68,11 +68,68 @@ def _lean_vec(values: list[Fraction]) -> str:
     return f"(fun (i : Fin {n}) =>\n  match i with\n{arms})"
 
 
+def _cons_vec(values: list[Fraction]) -> str:
+    """Build a total vector by length-indexed constructors, with no catch-all case."""
+    parts = [
+        f"(Fin.cons (α := fun _ => Rat) (n := {len(values) - i - 1}) ({_lean_rat(value)})"
+        for i, value in enumerate(values)
+    ]
+    return "\n  ".join(parts) + " (fun _ : Fin 0 => (0 : Rat))" + ")" * len(parts)
+
+
+def _large_exact_proof(dimension: int, corner: list[str] | None, center_positive: bool) -> str:
+    """Unroll the finite sums before arithmetic so indices remain syntactic successors."""
+    expand = "Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.cons_zero, Fin.cons_succ"
+    reduce = f"simp only [score, weightL1, Vec.l1Norm, M, x, eps, {expand}]"
+    if corner is None:
+        return f"""theorem certified : LocallyRobustAt M x eps := by
+  rw [robust_iff_endpoints M x eps eps_nonneg]
+  {reduce}
+  norm_num"""
+    witness = _cons_vec([Fraction(v) for v in corner])
+    pos, nonpos = ("x", "candidatePoint") if center_positive else ("candidatePoint", "x")
+    return f"""def candidatePoint : Vec {dimension} := {witness}
+
+theorem certified : (¬ LocallyRobustAt M x eps) ∧ InLinfBall x eps candidatePoint ∧
+    classify M candidatePoint ≠ classify M x := by
+  refine ⟨?_, ?_, ?_⟩
+  · rw [robust_iff_endpoints M x eps eps_nonneg]
+    {reduce}
+    norm_num
+  · simp only [InLinfBall, Fin.forall_fin_succ, Fin.forall_fin_zero,
+      x, candidatePoint, eps, Fin.cons_zero, Fin.cons_succ, abs_le]
+    norm_num
+  · have hp : 0 < score M {pos} := by
+      simp only [score, M, {pos}, {expand}]
+      norm_num
+    have hn : ¬ 0 < score M {nonpos} := by
+      simp only [score, M, {nonpos}, {expand}]
+      norm_num
+    simp only [classify, decide_eq_true hp, decide_eq_false hn] <;> decide"""
+
+
+def counterexample(model: ModelManifest, request: RequestManifest) -> list[str] | None:
+    """Return a label-changing corner, or None iff the whole box is stable."""
+    x, eps = request.reference_input, request.epsilon
+    center = score(model.weights, model.bias, x)
+    radius = eps * l1_norm(model.weights)
+    if center - radius > 0 or center + radius <= 0:
+        return None
+    corner = [
+        v - eps if (w >= 0) == (center > 0) else v + eps
+        for w, v in zip(model.weights, x, strict=True)
+    ]
+    if (score(model.weights, model.bias, corner) > 0) == (center > 0):
+        raise InvalidInputError("computed corner does not change the label")
+    return [str(v) for v in corner]
+
+
 def render_module(
     model: ModelManifest,
     request: RequestManifest,
     *,
     module_name: str | None = None,
+    exact: bool = False,
 ) -> tuple[str, str]:
     if model.dimension < 1 or request.dimension < 1:
         raise InvalidInputError(
@@ -88,20 +145,72 @@ def render_module(
     if not _MODULE_RE.fullmatch(name):
         raise InvalidInputError(f"illegal module name: {name}")
 
-    weights = _lean_vec(model.weights)
+    large = exact and model.dimension > 8
+    vector = _cons_vec if large else _lean_vec
+    weights = vector(model.weights)
     bias = _lean_rat(model.bias)
-    xref = _lean_vec(request.reference_input)
+    xref = vector(request.reference_input)
     eps = _lean_rat(request.epsilon)
     fin_sum = _fin_sum_lemma(model.dimension)
 
+    corner = counterexample(model, request) if exact else None
+    extra = ""
+    if large:
+        extra = (
+            "\nimport Mathlib.Data.Fin.Tuple.Basic\n"
+            "\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 4096"
+        )
+        proof = _large_exact_proof(
+            model.dimension, corner, score(model.weights, model.bias, request.reference_input) > 0
+        )
+    elif corner is not None:
+        witness = _lean_vec([Fraction(v) for v in corner])
+        # Split the absolute value before computing concrete rational inequalities.
+        # Matching Fin coordinates mirrors the literal vectors' defining equations.
+        bounds = "\n".join(
+            f"    | ⟨{i}, _⟩ => norm_num [candidatePoint, x, eps]" for i in range(model.dimension)
+        )
+        pos, nonpos = (
+            ("x", "candidatePoint")
+            if score(model.weights, model.bias, request.reference_input) > 0
+            else ("candidatePoint", "x")
+        )
+        proof = f"""def candidatePoint : Vec {model.dimension} := {witness}
+
+theorem certified : (¬ LocallyRobustAt M x eps) ∧ InLinfBall x eps candidatePoint ∧
+    classify M candidatePoint ≠ classify M x := by
+  refine ⟨?_, ?_, ?_⟩
+  · rw [robust_iff_endpoints M x eps eps_nonneg]
+    norm_num [M, x, eps, weightL1, Vec.l1Norm, score, {fin_sum}]
+  · intro i
+    rw [abs_le]
+    match i with
+{bounds}
+  · have hp : 0 < score M {pos} := by
+      norm_num [score, M, {pos}, {fin_sum}]
+    have hn : ¬ 0 < score M {nonpos} := by
+      norm_num [score, M, {nonpos}, {fin_sum}]
+    simp only [classify, decide_eq_true hp, decide_eq_false hn] <;> decide"""
+    elif exact:
+        proof = f"""theorem certified : LocallyRobustAt M x eps := by
+  rw [robust_iff_endpoints M x eps eps_nonneg]
+  norm_num [M, x, eps, weightL1, Vec.l1Norm, score, {fin_sum}]"""
+    else:
+        proof = f"""theorem margin_strict : eps * weightL1 M < |score M x| := by
+  simp [M, x, eps, weightL1, Vec.l1Norm, score, {fin_sum}]
+  try norm_num
+
+theorem certified : LocallyRobustAt M x eps :=
+  affine_margin_robustness M x eps eps_nonneg margin_strict"""
+    theorem_module = "ExactBox" if exact else "AffineMarginRobustness"
     source = f"""/-
   Auto-generated by LeanVerifier. Do not edit.
   model_digest: {model.digest}
   request_digest: {request.digest}
 -/
-import LeanVerifier.Theorem.AffineMarginRobustness
+import LeanVerifier.Theorem.{theorem_module}
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.NormNum{extra}
 
 namespace {name}
 
@@ -118,12 +227,7 @@ theorem eps_nonneg : 0 ≤ eps := by
   simp [eps]
   try norm_num
 
-theorem margin_strict : eps * weightL1 M < |score M x| := by
-  simp [M, x, eps, weightL1, Vec.l1Norm, score, {fin_sum}]
-  try norm_num
-
-theorem certified : LocallyRobustAt M x eps :=
-  affine_margin_robustness M x eps eps_nonneg margin_strict
+{proof}
 
 end {name}
 """
@@ -195,6 +299,7 @@ def write_module_atomic(
     output_root: Path,
     *,
     module_name: str | None = None,
+    exact: bool = False,
 ) -> Path:
     # Do not resolve the caller path before the symlink check — callers (CLI)
     # must pass the user-supplied path so lstat can see symlink components.
@@ -202,7 +307,7 @@ def write_module_atomic(
     root.mkdir(parents=True, exist_ok=True)
     # Re-check after mkdir in case a race replaced a component with a symlink.
     _reject_symlink_components(Path(output_root).expanduser())
-    name, source = render_module(model, request, module_name=module_name)
+    name, source = render_module(model, request, module_name=module_name, exact=exact)
     data = source.encode("utf-8")
     if len(data) > MAX_GENERATED_LEAN_BYTES:
         raise InvalidInputError(

@@ -16,9 +16,14 @@ from leanverifier.canonicalize import (
     loads_strict_json,
 )
 from leanverifier.errors import InvalidInputError
-from leanverifier.generator import _is_symlink_lstat, _reject_symlink_components
+from leanverifier.generator import (
+    _is_symlink_lstat,
+    _reject_symlink_components,
+    counterexample,
+    render_module,
+)
 from leanverifier.limits import CODE_SYMLINK_REJECTED
-from leanverifier.manifest import validate_result_obj
+from leanverifier.manifest import EXACT_SCHEMA, parse_model, parse_request, validate_result_obj
 from leanverifier.result import STATUS_TO_EXIT, VerificationResult
 
 RESULT_NAME = "verification-result.json"
@@ -262,7 +267,7 @@ def inspect_bundle(bundle_dir: Path) -> dict[str, Any]:
         for name in files
         if name.startswith(GENERATED_PREFIX) and name.endswith(GENERATED_SUFFIX)
     ]
-    if result_obj.get("status") == "verified":
+    if result_obj.get("status") in ("verified", "refuted"):
         if len(lean_files) != 1:
             raise InvalidInputError("verified bundle must contain exactly one generated module")
         lean_name = lean_files[0]
@@ -271,6 +276,19 @@ def inspect_bundle(bundle_dir: Path) -> dict[str, Any]:
             raise InvalidInputError("generated_module name mismatch")
         if result_obj.get("generated_module_digest") != digest_bytes(files[lean_name]):
             raise InvalidInputError("generated_module_digest mismatch")
+        if result_obj["schema_version"] == EXACT_SCHEMA:
+            if "model.canonical.json" not in files or "request.canonical.json" not in files:
+                raise InvalidInputError("missing exact inputs")
+            model = parse_model(loads_strict_json(files["model.canonical.json"]))
+            request = parse_request(loads_strict_json(files["request.canonical.json"]))
+            expected_name, source = render_module(model, request, exact=True)
+            if module != expected_name or source.encode() != files[lean_name]:
+                raise InvalidInputError("exact module differs from canonical inputs")
+            witness = counterexample(model, request)
+            if (witness is None) != (
+                result_obj["status"] == "verified"
+            ) or witness != result_obj.get("counterexample"):
+                raise InvalidInputError("exact decision or counterexample mismatch")
         for required in (
             "lean-build.log",
             "generated-module.log",

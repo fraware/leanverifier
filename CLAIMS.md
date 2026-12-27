@@ -19,6 +19,13 @@ Reserve the word **Supported** for claims that pass the signed release-authoriza
 | LV-C004 | Public axiom surface limited to approved builtins | Implemented | Validation incomplete | `Audit/PublicAxioms.lean`; `scripts/audit_axioms.py` (library + generated); prohibited-tactic scan; mutation table | Lean kernel soundness; allowlist `{propext, Classical.choice, Quot.sound}` | Custom axioms; `sorry` |
 | LV-C005 | Canonical JSON model/request/result schemas over rational strings | Implemented | Validation incomplete | Packaged `leanverifier.resources/schemas`; checkout `schemas/` mirror; `docs/model-format.md`; schema tests | UTF-8; canonical rational grammar | JSON floats; duplicate keys |
 | LV-C006 | Deterministic safe Lean generation + CLI verify semantics | Implemented | Validation incomplete | `src/leanverifier/`; evidence bundle + inspect; integration/mutation/security/docs-commands | Isolated workspace; pinned toolchain offline after fetch; concrete axiom audit before `verified` | Web upload path; public RC attestation blocked until signed R-08 checklist |
+| LV-C007 | Exact rational closed-box equivalence, including ties | Implemented | Validation incomplete | LeanVerifier/Theorem/ExactBox.lean, robust_iff_endpoints. Opt-in CLI via verify --exact. Default remains strict. |
+| LV-C010 | Higher-dimensional affine classifier replay | Implemented | Validation incomplete | examples/digits. Aggregate results use integer arithmetic. Five selected CLI checks. |
+| LV-C011 | Range-restricted rational box equivalence | Implemented | Validation incomplete | LeanVerifier/Theorem/RangeBox.lean, range_robust_iff. Reference in range and nonnegative radius. Row 123 in tests/integration/test_range_box.py. |
+| LV-C012 | Paired radius-two verdicts on 690 supplied digit decisions | Implemented | Validation incomplete | scripts/DigitCertificate.lean and tests/integration/test_digit_certificates.py. Selection and training outside Lean. |
+| LV-C013 | Complete 64-feature radius-two schedule, training and paired counts | Implemented | Validation incomplete | scripts/DigitStudy.lean and tests/integration/test_digit_study.py. Conditional on class-ordered data literals. |
+| LV-C009 | Exact v2 decision and replay | Implemented | Validation incomplete | docs/exact-contract.md. Lean proves stability or its negation. Lean checks the literal witness and Python recomputes it. |
+| LV-C008 | Offline calculation and five-fold Iris classifier replays | Implemented | Validation incomplete | examples/LeanVerifier.html and examples/iris. Only the fixed propositions in the Lean integration test enter the kernel. |
 
 ## Distribution and release (not Supported)
 
