@@ -114,6 +114,12 @@ def render_module(
     corner = counterexample(model, request) if exact else None
     if corner is not None:
         witness = _lean_vec([Fraction(v) for v in corner])
+        # Split the absolute value before computing concrete rational inequalities.
+        # Matching Fin coordinates mirrors the literal vectors' defining equations.
+        bounds = "\n".join(
+            f"    | ⟨{i}, _⟩ => norm_num [candidatePoint, x, eps]"
+            for i in range(model.dimension)
+        )
         pos, nonpos = (
             ("x", "candidatePoint")
             if score(model.weights, model.bias, request.reference_input) > 0
@@ -126,8 +132,10 @@ theorem certified : (¬ LocallyRobustAt M x eps) ∧ InLinfBall x eps candidateP
   refine ⟨?_, ?_, ?_⟩
   · rw [robust_iff_endpoints M x eps eps_nonneg]
     norm_num [M, x, eps, weightL1, Vec.l1Norm, score, {fin_sum}]
-  · unfold InLinfBall
-    decide
+  · intro i
+    rw [abs_le]
+    match i with
+{bounds}
   · have hp : 0 < score M {pos} := by
       norm_num [score, M, {pos}, {fin_sum}]
     have hn : ¬ 0 < score M {nonpos} := by
