@@ -40,3 +40,27 @@ At radius 2 the range restriction removes 690 of 2,815 apparent failures for the
 The script checks every reference and both unconstrained endpoints against direct squared distances. It evaluates clipped endpoints by the same distance rule. The per-pair fold counts are in pair_folds.json. The integration test retrains and compares the fixture bytes. It runs the exact CLI on the first stable and first unstable held-out rows in file order for 3 versus 8, fold 0, radius 2, separately at each dimension. Selection is illustrative and conditioned on the outcome.
 
 The fifth CLI check uses the normalized unit box for row 123. A separate [Lean regression](../../tests/integration/test_range_box.py) starts from the original weights and pixels. It computes the clipped lower score of 25,686,498,365 and proves label preservation for every rational point within radius 2 and [0,16] in every coordinate. Run `uv run pytest tests/integration/test_range_box.py` after `lake build`. The [normalization theorem](../../LeanVerifier/Theorem/RangeBox.lean) covers arbitrary dimensions and fixed coordinates. Data provenance, training, JSON translation and aggregate counts remain outside the proof. The CLI retains its original closed-box semantics.
+
+## Replay all radius-two reversals
+
+The 64-feature study has 690 decisions on 516 distinct images where an unrestricted
+label change exists and the range-restricted label is constant. Of these decisions,
+677 agree with the dataset label and 13 preserve an incorrect prediction. Each
+image participates in nine pairwise tasks. These counts describe the fixed split.
+
+After `lake build`, run
+`uv run python -m pytest tests/integration/test_digit_certificates.py`.
+For inspectable sources, run
+`uv run python -m scripts.digit_certificates --out /tmp/digit-proofs` with a fresh
+directory and check any file with `lake env lean /tmp/digit-proofs/Batch000.lean`.
+The suffix is the starting offset in fold, class pair and CSV row order.
+Each declaration name encodes fold, lower digit, upper digit and zero-based row.
+
+[The Lean checker](../../scripts/DigitCertificate.lean) doubles the clipped midpoint
+score and radius to avoid division. It proves that its integer comparisons imply
+both verdicts over rational inputs using the exact endpoint and normalization
+theorems. Each generated theorem checks length, input range, unrestricted
+non-robustness and restricted robustness. The integration test audits each theorem's
+axioms. The [generator](../../scripts/digit_certificates.py) independently recomputes
+the pair-fold totals and the test pins the ordered population digest. Training,
+dataset identity, selection completeness and label accuracy remain Python checks.
