@@ -6,6 +6,23 @@
 
 **v0.1.0 target — not authorized for release.** Read [STATUS.md](STATUS.md), [CLAIMS.md](CLAIMS.md), and [SECURITY.md](SECURITY.md) before use.
 
+## What does a failed margin check tell you?
+
+Run this from the checkout with Python 3.11+. No dependencies or Lean installation are needed for the example.
+
+```bash
+python scripts/margin_demo.py
+```
+
+The [example classifier](examples/affine_binary/model.json) returns true exactly when `x₁ + x₂ − 2x₃ > 0`. Allow each coordinate to move by at most 1/2. Both inputs below miss the strict margin condition.
+
+| Input | Attainable scores | What happens? |
+|---|---|---|
+| (2, 0, 0) | [0, 4] | At (3/2, −1/2, 1/2) the score reaches zero and the label flips. |
+| (−2, 0, 0) | [−4, 0] | Even the highest score is zero. The label stays false throughout the box. |
+
+The endpoints follow by moving each coordinate in the direction that minimizes or maximizes its weighted term. The strict condition is sufficient. When it fails, **`not-certified` alone does not establish a label change**. This Python illustration produces no Lean proof. The verification steps below use the original request at radius 1/10.
+
 ## Formal claim under validation (not Supported)
 
 Given a dimensionally valid affine binary classifier over exact rationals ℚ, a reference input \(x\), and a nonnegative L∞ radius \(\varepsilon\), if the absolute score margin strictly exceeds \(\varepsilon \cdot \|w\|_1\), then the classification sign (strictly positive score) is invariant on the closed L∞ ball of radius \(\varepsilon\) around \(x\).
