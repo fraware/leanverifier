@@ -8,6 +8,10 @@
 
 ## What does a failed margin check tell you?
 
+Download [LeanVerifier.html](examples/LeanVerifier.html) using GitHub’s download raw file button and open it locally in a modern browser. Choose **Exact boundary** and switch the reference input. The result changes even though the absolute margin stays fixed. Choose the last Iris model at radius 1/10 to inspect row 70. Saved JSON records the calculation only. Lean runs separately.
+
+To retrain the two [Iris classifiers](examples/iris/README.md) and check the recorded results, run `python scripts/iris_replay.py`.
+
 Run this from the checkout with Python 3.11+. No dependencies or Lean installation are needed for the example.
 
 ```bash
@@ -22,6 +26,10 @@ The [example classifier](examples/affine_binary/model.json) returns true exactly
 | (−2, 0, 0) | [−4, 0] | Even the highest score is zero. The label stays false throughout the box. |
 
 The endpoints follow by moving each coordinate in the direction that minimizes or maximizes its weighted term. The strict condition is sufficient. When it fails, **`not-certified` alone does not establish a label change**. This Python illustration produces no Lean proof. The verification steps below use the original request at radius 1/10.
+
+## Exact decision rule
+
+[The Lean theorem](LeanVerifier/Theorem/ExactBox.lean) proves both score endpoints are attained. Write s for the reference score and d for the radius times the sum of absolute weights. For nonnegative radii the label is constant throughout the closed box exactly when **s − d > 0 or s + d ≤ 0**. Zero belongs to the false class. The CLI continues to certify the strict sufficient condition below.
 
 ## Formal claim under validation (not Supported)
 

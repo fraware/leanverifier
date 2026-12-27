@@ -19,6 +19,8 @@ Reserve the word **Supported** for claims that pass the signed release-authoriza
 | LV-C004 | Public axiom surface limited to approved builtins | Implemented | Validation incomplete | `Audit/PublicAxioms.lean`; `scripts/audit_axioms.py` (library + generated); prohibited-tactic scan; mutation table | Lean kernel soundness; allowlist `{propext, Classical.choice, Quot.sound}` | Custom axioms; `sorry` |
 | LV-C005 | Canonical JSON model/request/result schemas over rational strings | Implemented | Validation incomplete | Packaged `leanverifier.resources/schemas`; checkout `schemas/` mirror; `docs/model-format.md`; schema tests | UTF-8; canonical rational grammar | JSON floats; duplicate keys |
 | LV-C006 | Deterministic safe Lean generation + CLI verify semantics | Implemented | Validation incomplete | `src/leanverifier/`; evidence bundle + inspect; integration/mutation/security/docs-commands | Isolated workspace; pinned toolchain offline after fetch; concrete axiom audit before `verified` | Web upload path; public RC attestation blocked until signed R-08 checklist |
+| LV-C007 | Exact rational closed-box equivalence, including ties | Implemented | Validation incomplete | LeanVerifier/Theorem/ExactBox.lean, robust_iff_endpoints. CLI remains strict. |
+| LV-C008 | Offline calculation and two Iris classifier replays | Implemented | Validation incomplete | examples/LeanVerifier.html and examples/iris. Only the fixed propositions in the Lean integration test enter the kernel. |
 
 ## Distribution and release (not Supported)
 
