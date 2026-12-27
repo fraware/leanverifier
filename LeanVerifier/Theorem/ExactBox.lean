@@ -66,7 +66,7 @@ theorem robust_iff_endpoints (M : AffineBinaryClassifier n) (x : Vec n) (ε : Ra
   · intro h y hy
     have bounds := abs_le.mp (abs_score_sub_score_le M x y ε hε hy)
     have nonneg : 0 ≤ ε * weightL1 M :=
-      mul_nonneg hε (Finset.sum_nonneg fun _ _ => abs_nonneg _)
+      (abs_nonneg _).trans (abs_score_sub_score_le M x y ε hε hy)
     unfold classify
     rcases h with hp | hn
     · rw [decide_eq_true (show 0 < score M y by linarith),
