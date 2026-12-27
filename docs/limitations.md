@@ -2,7 +2,7 @@
 
 - Single classifier family: affine binary over ℚ.
 - Single robustness notion: L∞ margin with ‖w‖₁ Lipschitz factor.
-- Strict inequality required; boundary equality is not certified.
+- Default verification checks strict inequality. Opt-in [exact verification](exact-contract.md) resolves equality using the tie policy.
 - Classification uses strict positivity (`score > 0`); score `0` is class `false`.
 - No floating-point soundness claim.
 - Docker/CI Lean builds download mathlib on first run (large).

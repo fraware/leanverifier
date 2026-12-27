@@ -29,7 +29,15 @@ The endpoints follow by moving each coordinate in the direction that minimizes o
 
 ## Exact decision rule
 
-[The Lean theorem](LeanVerifier/Theorem/ExactBox.lean) proves both score endpoints are attained. Write s for the reference score and d for the radius times the sum of absolute weights. For nonnegative radii the label is constant throughout the closed box exactly when **s − d > 0 or s + d ≤ 0**. Zero belongs to the false class. The CLI continues to certify the strict sufficient condition below.
+[The Lean theorem](LeanVerifier/Theorem/ExactBox.lean) proves both score endpoints are attained. Write s for the reference score and d for the radius times the sum of absolute weights. For nonnegative radii the label is constant throughout the closed box exactly when **s − d > 0 or s + d ≤ 0**. Zero belongs to the false class. Use `verify --exact` for this decision or omit the flag for the original strict certificate.
+
+```bash
+uv sync --frozen --all-extras
+uv run leanverifier verify --exact --model examples/iris/1-2-fold1-model.json --request examples/iris/1-2-fold1-request.json --output ./row106-evidence
+uv run leanverifier inspect ./row106-evidence --rerun
+```
+
+Row 106 is a stable misclassification. Exact verification returns **verified (0)** for a proof of stability or **refuted (9)** for a proof of its negation. A refutation includes a rational label-changing input. Treat all other exact-mode codes as failures. See the [CLI contract and independent review procedure](docs/exact-contract.md).
 
 ## Formal claim under validation (not Supported)
 

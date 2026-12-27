@@ -27,6 +27,8 @@ from leanverifier.resources import load_schema_json
 
 _MODEL_VALIDATOR = Draft202012Validator(load_schema_json("model.schema.json"))
 _REQUEST_VALIDATOR = Draft202012Validator(load_schema_json("request.schema.json"))
+EXACT_SCHEMA = "leanverifier.result.v2"
+_EXACT_VALIDATOR = Draft202012Validator(load_schema_json("result.v2.schema.json"))
 _RESULT_VALIDATOR = Draft202012Validator(load_schema_json("result.schema.json"))
 
 
@@ -152,4 +154,5 @@ def load_request_path(path: Path) -> RequestManifest:
 
 
 def validate_result_obj(obj: Any) -> None:
-    _schema_errors(_RESULT_VALIDATOR, obj)
+    exact = isinstance(obj, dict) and obj.get("schema_version") == EXACT_SCHEMA
+    _schema_errors(_EXACT_VALIDATOR if exact else _RESULT_VALIDATOR, obj)

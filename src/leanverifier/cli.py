@@ -23,6 +23,7 @@ from leanverifier.errors import (
     EXIT_INTERNAL,
     EXIT_INVALID,
     EXIT_NOT_CERTIFIED,
+    EXIT_REFUTED,
     EXIT_TIMEOUT,
     EXIT_VERIFIED,
     AxiomFailureError,
@@ -40,15 +41,15 @@ from leanverifier.evidence import (
     persist_evidence_bundle,
     read_mathlib_revision,
 )
-from leanverifier.generator import write_module_atomic
+from leanverifier.generator import counterexample, write_module_atomic
 from leanverifier.limits import CODE_TIMEOUT, MAX_BUILD_LOG_BYTES
-from leanverifier.manifest import load_model_path, load_request_path
+from leanverifier.manifest import EXACT_SCHEMA, load_model_path, load_request_path
 from leanverifier.resources import (
     materialize_lean_project,
     read_toolchain,
     write_axiom_audit_script,
 )
-from leanverifier.result import AxiomAuditStatus, VerificationResult
+from leanverifier.result import EXACT_THEOREM, THEOREM, AxiomAuditStatus, VerificationResult
 
 DEFAULT_TIMEOUT_S = 600
 ZERO_DIGEST = "sha256:" + "0" * 64
@@ -199,15 +200,19 @@ def cmd_validate_request(path: Path) -> int:
     return EXIT_VERIFIED
 
 
-def cmd_generate(model_path: Path, request_path: Path, out_dir: Path) -> int:
+def cmd_generate(
+    model_path: Path, request_path: Path, out_dir: Path, *, exact: bool = False
+) -> int:
     model = load_model_path(model_path)
     request = load_request_path(request_path)
     if request.model_digest != model.digest:
         raise DigestMismatchError("model digest mismatch")
-    if not margin_ok(model.weights, model.bias, request.reference_input, request.epsilon):
+    if not exact and not margin_ok(
+        model.weights, model.bias, request.reference_input, request.epsilon
+    ):
         raise NotCertifiedError("insufficient margin")
     # Pass the user path without resolve() so symlink components remain visible.
-    path = write_module_atomic(model, request, out_dir)
+    path = write_module_atomic(model, request, out_dir, exact=exact)
     print(json.dumps({"ok": True, "path": str(path)}, indent=2))
     return EXIT_VERIFIED
 
@@ -248,6 +253,7 @@ def cmd_verify(
     *,
     timeout: int = DEFAULT_TIMEOUT_S,
     argv: list[str] | None = None,
+    exact: bool = False,
 ) -> int:
     """Verify only after margin, compile, and axiom audit succeed.
 
@@ -274,6 +280,7 @@ def cmd_verify(
         else [
             "leanverifier",
             "verify",
+            *(["--exact"] if exact else []),
             "--model",
             str(model_path),
             "--request",
@@ -319,6 +326,8 @@ def cmd_verify(
     ) -> int:
         duration_ms = int((time.monotonic() - started) * 1000)
         result = VerificationResult(
+            schema_version=EXACT_SCHEMA if exact else "leanverifier.result.v1",
+            theorem=EXACT_THEOREM if exact else THEOREM,
             status=status,
             exit_code=exit_code,
             model_digest=model_digest,
@@ -359,6 +368,14 @@ def cmd_verify(
     model_obj = model.raw
     request_obj = request.raw
 
+    if model.dimension != request.dimension:
+        return fail(
+            status="invalid-input",
+            exit_code=EXIT_INVALID,
+            message="dimension mismatch",
+            model_digest=model.digest,
+            request_digest=request.digest,
+        )
     if request.model_digest != model.digest:
         return fail(
             status="digest-mismatch",
@@ -368,7 +385,9 @@ def cmd_verify(
             request_digest=request.digest,
         )
 
-    if not margin_ok(model.weights, model.bias, request.reference_input, request.epsilon):
+    if not exact and not margin_ok(
+        model.weights, model.bias, request.reference_input, request.epsilon
+    ):
         return fail(
             status="not-certified",
             exit_code=EXIT_NOT_CERTIFIED,
@@ -382,7 +401,7 @@ def cmd_verify(
         lean_root = materialize_lean_project()
         mathlib_revision = read_mathlib_revision(lean_root)
         audit_script = write_axiom_audit_script(workspace / "_packaged_scripts")
-        lean_path = write_module_atomic(model, request, workspace)
+        lean_path = write_module_atomic(model, request, workspace, exact=exact)
         generated_module_name = lean_path.stem
         generated_lean = lean_path.read_bytes()
 
@@ -421,6 +440,7 @@ def cmd_verify(
         axiom_cmd = [
             sys.executable,
             str(audit_script),
+            *(["--exact"] if exact else []),
             "--repo",
             str(lean_root),
             "--generated",
@@ -441,11 +461,15 @@ def cmd_verify(
                 request_digest=request.digest,
             )
         axiom_status = "passed"
+        witness = counterexample(model, request) if exact else None
 
         duration_ms = int((time.monotonic() - started) * 1000)
         result = VerificationResult(
-            status="verified",
-            exit_code=EXIT_VERIFIED,
+            schema_version=EXACT_SCHEMA if exact else "leanverifier.result.v1",
+            theorem=EXACT_THEOREM if exact else THEOREM,
+            status="verified" if witness is None else "refuted",
+            exit_code=EXIT_VERIFIED if witness is None else EXIT_REFUTED,
+            counterexample=witness,
             model_digest=model.digest,
             request_digest=request.digest,
             lean_toolchain=lean_toolchain,
@@ -496,8 +520,9 @@ def cmd_inspect(path: Path, *, rerun: bool = False) -> int:
     report: dict[str, Any] = {"ok": True, "result": result_obj, "path": str(path)}
 
     if rerun:
-        if result_obj.get("status") != "verified":
-            raise InvalidInputError("--rerun requires a verified evidence bundle")
+        exact = result_obj["schema_version"] == EXACT_SCHEMA
+        if result_obj.get("status") not in ("verified", "refuted"):
+            raise InvalidInputError("--rerun requires a verified or refuted evidence bundle")
         model_path = path / "model.canonical.json"
         request_path = path / "request.canonical.json"
         if not model_path.is_file() or not request_path.is_file():
@@ -509,9 +534,11 @@ def cmd_inspect(path: Path, *, rerun: bool = False) -> int:
                 request_path,
                 rerun_dir,
                 timeout=DEFAULT_TIMEOUT_S,
+                exact=exact,
                 argv=[
                     "leanverifier",
                     "verify",
+                    *(["--exact"] if exact else []),
                     "--model",
                     str(model_path),
                     "--request",
@@ -533,7 +560,9 @@ def cmd_inspect(path: Path, *, rerun: bool = False) -> int:
                 "status_match": rerun_result.get("status") == result_obj.get("status"),
             }
             if (
-                code != EXIT_VERIFIED
+                code != result_obj["exit_code"]
+                or not report["rerun"]["model_digest_match"]
+                or not report["rerun"]["request_digest_match"]
                 or not report["rerun"]["status_match"]
                 or not report["rerun"]["generated_module_digest_match"]
             ):
@@ -563,6 +592,10 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--out-dir", type=Path, required=True)
 
     ver = sub.add_parser("verify")
+    for subcommand in (g, ver):
+        subcommand.add_argument(
+            "--exact", action="store_true", help="Prove stability or its negation on the closed box"
+        )
     ver.add_argument("--model", type=Path, required=True)
     ver.add_argument("--request", type=Path, required=True)
     ver.add_argument(
@@ -592,7 +625,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.cmd == "validate-request":
             return cmd_validate_request(args.path)
         if args.cmd == "generate":
-            return cmd_generate(args.model, args.request, args.out_dir)
+            return cmd_generate(args.model, args.request, args.out_dir, exact=args.exact)
         if args.cmd == "verify":
             # Join cwd for relative paths but do not resolve — symlink
             # components must remain visible to evidence._assert_bundle_dir (F-012).
@@ -606,6 +639,7 @@ def main(argv: list[str] | None = None) -> int:
                 output,
                 timeout=args.timeout,
                 argv=full_argv,
+                exact=args.exact,
             )
         if args.cmd == "inspect":
             return cmd_inspect(args.path, rerun=args.rerun)

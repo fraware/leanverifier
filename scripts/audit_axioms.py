@@ -36,6 +36,7 @@ LIBRARY_THEOREM_NAMES = [
     "LeanVerifier.AffineBinaryClassifier.repeated_weight_classify_focus",
 ]
 
+EXACT_LOCAL_NAMES = ("eps_nonneg", "certified")
 GENERATED_LOCAL_NAMES = ("eps_nonneg", "margin_strict", "certified")
 
 # Backward-compatible alias used by older call sites / docs.
@@ -57,18 +58,20 @@ def run_library_axiom_prints(repo: Path) -> str:
         check=False,
     )
     out = (proc.stdout or "") + (proc.stderr or "")
-    if proc.returncode != 0 and "depends on axioms" not in out and "does not depend" not in out:
+    if proc.returncode != 0:
         raise RuntimeError(f"Failed to elaborate PublicAxioms.lean:\n{out}")
     return out
 
 
-def run_generated_axiom_prints(repo: Path, generated_lean: Path) -> str:
+def run_generated_axiom_prints(repo: Path, generated_lean: Path, *, exact: bool = False) -> str:
     """Elaborate a generated module copy that also `#print axioms` local decls."""
     src = generated_lean.read_text(encoding="utf-8")
     if not src.rstrip().endswith(f"end {generated_lean.stem}"):
         # Still append prints; namespace may already be closed.
         pass
-    prints = "\n".join(f"#print axioms {name}" for name in GENERATED_LOCAL_NAMES)
+    prints = "\n".join(
+        f"#print axioms {name}" for name in (EXACT_LOCAL_NAMES if exact else GENERATED_LOCAL_NAMES)
+    )
     # Insert prints before the final `end ModuleName` so names resolve in-namespace.
     end_marker = f"end {generated_lean.stem}"
     if end_marker in src:
@@ -195,7 +198,9 @@ def audit_library_theorems(repo: Path, errors: list[str]) -> str:
     return out
 
 
-def audit_generated_file(repo: Path, generated: Path, errors: list[str]) -> str:
+def audit_generated_file(
+    repo: Path, generated: Path, errors: list[str], *, exact: bool = False
+) -> str:
     # Source-scan the concrete module (custom axiom / sorry / prohibited tactics).
     single_root_errors: list[str] = []
     text = generated.read_text(encoding="utf-8")
@@ -219,12 +224,12 @@ def audit_generated_file(repo: Path, generated: Path, errors: list[str]) -> str:
     errors.extend(single_root_errors)
 
     try:
-        out = run_generated_axiom_prints(repo, generated)
+        out = run_generated_axiom_prints(repo, generated, exact=exact)
     except Exception as exc:  # noqa: BLE001
         errors.append(str(exc))
         return ""
     blocks = parse_axiom_blocks(out)
-    for local in GENERATED_LOCAL_NAMES:
+    for local in EXACT_LOCAL_NAMES if exact else GENERATED_LOCAL_NAMES:
         name = f"{generated.stem}.{local}"
         if name not in blocks:
             errors.append(f"generated {generated.name}: missing #print axioms output for {name}")
@@ -259,6 +264,7 @@ def main() -> int:
         default=None,
         help="Optional path to write full axiom print output",
     )
+    parser.add_argument("--exact", action="store_true", help="Audit exact endpoint modules")
     args = parser.parse_args()
     repo: Path = args.repo.resolve()
 
@@ -274,7 +280,7 @@ def main() -> int:
                 continue
             report_chunks.append(
                 f"=== GENERATED {gen_path.name} ===\n"
-                + audit_generated_file(repo, gen_path, errors)
+                + audit_generated_file(repo, gen_path, errors, exact=args.exact)
             )
 
     report_text = "\n".join(report_chunks)

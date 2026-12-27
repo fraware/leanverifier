@@ -8,12 +8,14 @@ from typing import Any, Literal
 from leanverifier.manifest import validate_result_obj
 
 THEOREM = "LeanVerifier.AffineBinaryClassifier.affine_margin_robustness"
+EXACT_THEOREM = "LeanVerifier.AffineBinaryClassifier.robust_iff_endpoints"
 CLAIM = "local_linf_binary_classification_robustness"
 
 AxiomAuditStatus = Literal["passed", "failed", "not-run"]
 
 STATUS_TO_EXIT = {
     "verified": 0,
+    "refuted": 9,
     "not-certified": 2,
     "invalid-input": 3,
     "build-failure": 4,
@@ -45,12 +47,15 @@ class VerificationResult:
     duration_ms: int | None = None
     schema_version: str = "leanverifier.result.v1"
 
+    counterexample: list[str] | None = None
+
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
         for key in (
             "generated_module",
             "generated_module_digest",
             "duration_ms",
+            "counterexample",
         ):
             if data[key] is None:
                 del data[key]
