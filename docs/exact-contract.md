@@ -40,3 +40,19 @@ Record the exact Git SHA, toolchain, conflicts, commands, findings and explicit 
 ## Larger exact modules
 
 Above eight features, exact generation uses length-indexed Fin.cons vectors and unfolds the sums before normalizing rational expressions. These generated modules use a finite four-million-heartbeat elaboration budget and a recursion-depth limit of 4096. Time and input size limits still apply. The schema ceiling is not a compilation guarantee. Reproduce earlier bundles with the original generator revision because inspection compares source bytes. The legacy strict generator is unchanged.
+
+## Range restrictions in Lean
+
+For a reference x in [l,u] and ε ≥ 0, intersect each coordinate with [xᵢ−ε,xᵢ+ε].
+Write m for the vector of interval midpoints and h for the half-widths.
+[RangeBox.lean](../LeanVerifier/Theorem/RangeBox.lean) proves that m + h ⊙ t
+for t in the closed unit cube covers exactly the intersection. Fixed coordinates
+use tᵢ = 0 in the reverse map. Multiple unit points then represent the same input.
+
+The normalized classifier has weights w ⊙ h and bias score(m).
+Its score on t equals the original score on the represented input.
+The theorem `range_robust_iff` equates label preservation relative to x with
+unit-box robustness relative to zero. Both references belong to the represented
+box, even when clipping shifts the midpoint. Applying `robust_iff_endpoints`
+retains the strict lower and non-strict upper tests. This is a library theorem.
+The CLI request format still specifies a full closed ball.

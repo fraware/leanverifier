@@ -1,12 +1,13 @@
 {
   "lean-project/LeanVerifier.lean": "sha256:19260704c50a178d7c63d85ade76933c5c2fce644cd8ab969aa44e79af9e05b9",
-  "lean-project/LeanVerifier/Audit/PublicAxioms.lean": "sha256:4facaf26c75480cf9ac9e4a6ff78668b623357f2b1d5ea37fc41ab857bb433bd",
+  "lean-project/LeanVerifier/Audit/PublicAxioms.lean": "sha256:5cff6b5f194c9229531db0bb8991b0e3d135cd59ae9b3e9f6573d2ba2a15ea56",
   "lean-project/LeanVerifier/Data/Vector.lean": "sha256:489ce1f1a1e6f60ee043dc7c5294a42483f6c4d93382517c97bc2ef709f70adc",
   "lean-project/LeanVerifier/Model/AffineBinary.lean": "sha256:fa586bdbf76834f61b4efa7554bd5cb4532bf63422982207d699fe6c7053791c",
   "lean-project/LeanVerifier/Property/ClassificationRobustness.lean": "sha256:de35b43a35054a2ce6044ebb2e68cddb0050d9dec7c643d53a181cfae6ea4e56",
   "lean-project/LeanVerifier/Property/LinfBall.lean": "sha256:9ac5709d562c6fcf03012e7459b31127fe3444a9a60ef32c496fa67a39a1af17",
   "lean-project/LeanVerifier/Theorem/AffineMarginRobustness.lean": "sha256:9c1371cf12cfe792c067dfff5bdc0a37a9687806cd49e10a4bc8dbbe03f30aaa",
   "lean-project/LeanVerifier/Theorem/ExactBox.lean": "sha256:ca73708a2c6ec917a1f1bb13f325edff9fdc2e4b0682330522478864327e5978",
+  "lean-project/LeanVerifier/Theorem/RangeBox.lean": "sha256:15b89de20826a5908d8c4b2fa498ad0a745eb61d176a50fd959ed7284458143c",
   "lean-project/lake-manifest.json": "sha256:e13fd1d077e8d2ff5370660c8e80b2a7656d29d4550f9fd4acae45bf83519e40",
   "lean-project/lakefile.toml": "sha256:8f24e44c8a24f89695bd20066709995ae9b36bc5d3abc9743943b0ee3c6a6789",
   "lean-project/lean-toolchain": "sha256:8e3538e0ab5f81a3ee04927d8838c8c674e0e112838b4b3ce87ec218143276af",
@@ -14,5 +15,5 @@
   "schemas/request.schema.json": "sha256:4707a3229f4a789ade1cf425bbb8be8cd07bfaf92e6c8c6faeea321b4d8d582d",
   "schemas/result.schema.json": "sha256:37edc70bfdfdea83599343f399c911ff4198d8a4cb8819583a5d273484dde1f0",
   "schemas/result.v2.schema.json": "sha256:4105cf250ec93ca932eb39a6c7caa0a023e22b95754887c33b192951c7fbd2e4",
-  "scripts/generated_axiom_audit.py": "sha256:6475b70ce0fc0beef31b394320d839cf3e8d7682c51dfd836a8c76788537cc3b"
+  "scripts/generated_axiom_audit.py": "sha256:8ece0852c58cbebdc6b5154f5982abe047d63e9dd83f3bc55723e20771a52990"
 }
