@@ -117,8 +117,7 @@ def render_module(
         # Split the absolute value before computing concrete rational inequalities.
         # Matching Fin coordinates mirrors the literal vectors' defining equations.
         bounds = "\n".join(
-            f"    | ⟨{i}, _⟩ => norm_num [candidatePoint, x, eps]"
-            for i in range(model.dimension)
+            f"    | ⟨{i}, _⟩ => norm_num [candidatePoint, x, eps]" for i in range(model.dimension)
         )
         pos, nonpos = (
             ("x", "candidatePoint")
