@@ -51,7 +51,7 @@ theorem offset_sum (m : Fit) {n : Nat} (h : m.ab.length = n) :
   rw [cast_total]
   apply Finset.sum_congr rfl
   intro i _
-  simp [col, List.getElem?_eq_getElem i.isLt]
+  simp [col]
 
 theorem component (m : Fit) (xs : List Coord) (hw : xs.map Prod.fst = m.w)
     (hlen : m.ab.length = xs.length) (he : m.w.map (m.d * ·) = m.ab.map (raw m))
@@ -92,7 +92,7 @@ theorem nearest (m : Fit) (xs : List Coord) (ok : exportOK m = true)
     have ha' := a.ne'
     have hb' := b.ne'
     field_simp
-    <;> ring
+    ring
   have pos : (0 : Rat) < ((m.na : Rat) * m.nb) ^ 2 := pow_pos (mul_pos a b) 2
   rw [classify, decide_eq_true_eq]
   constructor
@@ -144,9 +144,10 @@ theorem accurate (m : Fit) (t : Trial) (ok : exportOK m = true)
   · have hc : 0 < center t.xs m.b ↔ 0 < score (model t.xs m.b) (point t.xs) := by
       rw [← center_eq]
       norm_cast
+    rw [correct, beq_iff_eq, classify]
     by_cases hpos : 0 < center t.xs m.b
-    · simp [correct, classify, hpos, hc.mp hpos]
-    · simp [correct, classify, hpos, mt hc.mpr hpos]
+    · rw [decide_eq_true hpos, decide_eq_true (hc.mp hpos)]
+    · rw [decide_eq_false hpos, decide_eq_false (mt hc.mpr hpos)]
   · have hr : (radius t.xs : Rat) = 2 * weightL1 (model t.xs m.b) := radius_eq t.xs
     rw [full, decide_eq_true_eq, robust_iff_endpoints _ _ _ (by norm_num),
       ← hr, ← center_eq, sub_pos]
