@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools==75.8.2", "wheel==0.45.1"]
+requires = ["setuptools==84.2.1", "wheel==0.48.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -16,19 +16,19 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-  "pytest==9.1.1",
+  "pytest==9.2.0",
   "pytest-cov==7.1.0",
-  "hypothesis==6.130.8",
-  "ruff==0.16.0",
-  "mypy==2.3.0",
+  "hypothesis==6.178.0",
+  "ruff==0.17.8",
+  "mypy==2.5.0",
 ]
 build = [
-  "build==1.2.2.post1",
-  "setuptools==75.8.2",
-  "wheel==0.45.1",
+  "build==1.6.1",
+  "setuptools==84.2.1",
+  "wheel==0.48.0",
 ]
 release = [
-  "cyclonedx-bom==7.3.0",
+  "cyclonedx-bom==9.0.2",
 ]
 
 [project.scripts]
