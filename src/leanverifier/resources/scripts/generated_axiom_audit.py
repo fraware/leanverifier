@@ -24,6 +24,9 @@ FORBIDDEN_SUBSTRINGS = ("sorryAx", "Lean.trustCompiler", "sorry")
 # CLAIMS-referenced public theorems (library).
 LIBRARY_THEOREM_NAMES = [
     "LeanVerifier.AffineBinaryClassifier.affine_margin_robustness",
+    "LeanVerifier.AffineBinaryClassifier.boxCorner_mem",
+    "LeanVerifier.AffineBinaryClassifier.boxCorner_score",
+    "LeanVerifier.AffineBinaryClassifier.robust_iff_endpoints",
     "LeanVerifier.AffineBinaryClassifier.abs_score_sub_score_le",
     "LeanVerifier.AffineBinaryClassifier.classify_true_of_margin",
     "LeanVerifier.AffineBinaryClassifier.classify_false_of_margin",
@@ -37,29 +40,6 @@ GENERATED_LOCAL_NAMES = ("eps_nonneg", "margin_strict", "certified")
 
 # Backward-compatible alias used by older call sites / docs.
 THEOREM_NAMES = LIBRARY_THEOREM_NAMES
-
-
-def run_print_axioms(repo: Path, theorem: str) -> str:
-    cmd = [
-        "lake",
-        "env",
-        "lean",
-        "-e",
-        f"#print axioms {theorem}",
-    ]
-    proc = subprocess.run(
-        cmd,
-        cwd=repo,
-        capture_output=True,
-        text=True,
-        timeout=600,
-        shell=False,
-        check=False,
-    )
-    out = (proc.stdout or "") + (proc.stderr or "")
-    if proc.returncode != 0 and "axioms" not in out.lower():
-        raise RuntimeError(f"Failed to print axioms for {theorem}:\n{out}")
-    return out
 
 
 def run_library_axiom_prints(repo: Path) -> str:
@@ -144,15 +124,15 @@ def parse_axiom_blocks(output: str) -> dict[str, set[str]]:
         output,
     ):
         name = m.group(1)
-        results[name] = parse_axioms(m.group(0))
+        results.setdefault(name, set()).update(parse_axioms(m.group(0)))
     # Unquoted name form (some Lean builds)
     for m in re.finditer(
-        r"(?m)^([A-Za-z0-9_'.]+)\s+(depends on axioms:\s*\[[^\]]*\]|does not depend on any axioms)",
+        r"(?m)^([A-Za-z0-9_][A-Za-z0-9_'.]*)\s+"
+        r"(depends on axioms:\s*\[[^\]]*\]|does not depend on any axioms)",
         output,
     ):
         name = m.group(1)
-        if name not in results:
-            results[name] = parse_axioms(m.group(0))
+        results.setdefault(name, set()).update(parse_axioms(m.group(0)))
     return results
 
 
@@ -200,7 +180,7 @@ def audit_source_tree(repo: Path) -> list[str]:
 
 
 def audit_library_theorems(repo: Path, errors: list[str]) -> str:
-    """Run `#print axioms` via PublicAxioms.lean; fall back to per-decl prints."""
+    """Run `#print axioms` via PublicAxioms.lean and require every qualified name."""
     try:
         out = run_library_axiom_prints(repo)
     except Exception as exc:  # noqa: BLE001
@@ -208,23 +188,10 @@ def audit_library_theorems(repo: Path, errors: list[str]) -> str:
         return ""
     blocks = parse_axiom_blocks(out)
     for thm in LIBRARY_THEOREM_NAMES:
-        short = thm.rsplit(".", 1)[-1]
-        found = None
-        for key, axioms in blocks.items():
-            if key == thm or key.endswith("." + short) or key == short:
-                found = (key, axioms)
-                break
-        if found is None:
-            # Fallback: individual lake env lean -e (may be flaky on some hosts)
-            try:
-                single = run_print_axioms(repo, thm)
-            except Exception as exc:  # noqa: BLE001
-                errors.append(str(exc))
-                continue
-            axioms = parse_axioms(single)
-            check_axiom_set(thm, axioms, errors)
+        if thm not in blocks:
+            errors.append(f"missing #print axioms output for {thm}")
             continue
-        check_axiom_set(thm, found[1], errors)
+        check_axiom_set(thm, blocks[thm], errors)
     return out
 
 
@@ -257,24 +224,12 @@ def audit_generated_file(repo: Path, generated: Path, errors: list[str]) -> str:
         errors.append(str(exc))
         return ""
     blocks = parse_axiom_blocks(out)
-    # Match local names and optionally Module.local
-    stem = generated.stem
     for local in GENERATED_LOCAL_NAMES:
-        candidates = [local, f"{stem}.{local}"]
-        found = None
-        for key, axioms in blocks.items():
-            short = key.rsplit(".", 1)[-1]
-            if key in candidates or short == local:
-                found = (key, axioms)
-                break
-        if found is None:
-            # If source already failed, missing prints are secondary.
-            if not single_root_errors:
-                errors.append(
-                    f"generated {generated.name}: missing #print axioms output for {local}"
-                )
+        name = f"{generated.stem}.{local}"
+        if name not in blocks:
+            errors.append(f"generated {generated.name}: missing #print axioms output for {name}")
             continue
-        check_axiom_set(f"{generated.name}:{found[0]}", found[1], errors)
+        check_axiom_set(name, blocks[name], errors)
     return out
 
 
