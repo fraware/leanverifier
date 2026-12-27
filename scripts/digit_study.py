@@ -43,11 +43,18 @@ def study() -> str:
         if r["dim"] == 64 and r["radius"] == 2
     }
     parts = [prelude(), "namespace Population\nopen DigitStudy\nset_option maxHeartbeats 60000000"]
-    parts.append("def db : Data")
+    branches = ["def db : Data"]
     for digit in range(10):
         group = [list(x) for _, k, _, x in data if k == digit]
-        parts.append(f"  | {digit} => {group}")
-    parts.append("  | _ => []")
+        # Small declarations keep the Lean compiler stack bounded. Flatten
+        # contiguous blocks in CSV order before assigning within-class folds.
+        blocks = []
+        for start in range(0, len(group), 8):
+            block = f"pixels_{digit}_{start}"
+            parts.append(f"def {block} : List Pixels := {group[start : start + 8]}")
+            blocks.append(block)
+        branches.append(f"  | {digit} => List.flatten [{', '.join(blocks)}]")
+    parts.extend([*branches, "  | _ => []"])
     names = []
     for fold in range(5):
         stats = [fit([x for _, k, f, x in data if k == d and f != fold]) for d in range(10)]
