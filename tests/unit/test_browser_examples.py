@@ -12,9 +12,11 @@ def test_browser_examples() -> None:
     assert demo["weights"] == ["1", "1", "-2"]
     assert demo["bias"] == "0"
     assert demo["samples"] == [{"input": [x, "0", "0"]} for x in ("2", "-2")]
-    assert len(models) == 2
-    for i, browser in enumerate(models):
-        prefix = EXAMPLES / "iris" / f"{i}-{i + 1}"
+    assert len(models) == 10
+    for index, browser in enumerate(models):
+        fold, i = divmod(index, 2)
+        suffix = f"-fold{fold}" if fold else ""
+        prefix = EXAMPLES / "iris" / f"{i}-{i + 1}{suffix}"
         model = json.loads(Path(f"{prefix}-model.json").read_bytes())
         heldout = json.loads(Path(f"{prefix}-heldout.json").read_bytes())
         assert browser["weights"] == model["weights"]

@@ -1,4 +1,4 @@
-"""Reproduce the two rational nearest-centroid examples using Python 3.11+."""
+"""Reproduce the paired rational nearest-centroid examples using Python 3.11+."""
 
 import argparse
 import csv
@@ -27,12 +27,12 @@ def rows() -> list[tuple[int, Point, int]]:
     return [(i, (Fraction(r[2]), Fraction(r[3])), int(r[4])) for i, r in enumerate(reader)]
 
 
-def replay(negative: int) -> dict[str, object]:
+def replay(negative: int, fold: int = 0) -> dict[str, object]:
     """Score the held-out rows. The higher species index is the positive class."""
     pair = (negative, negative + 1)
     sample = [(i, x, y) for i, x, y in rows() if y in pair]
-    train = [(x, y) for i, x, y in sample if i % 5]
-    test = [(i, x, y) for i, x, y in sample if i % 5 == 0]
+    train = [(x, y) for i, x, y in sample if i % 5 != fold]
+    test = [(i, x, y) for i, x, y in sample if i % 5 == fold]
     means = []
     for label in pair:
         group = [x for x, y in train if y == label]
@@ -79,7 +79,8 @@ def replay(negative: int) -> dict[str, object]:
                 stable=center - spread > 0 or center + spread <= 0,
             )
         )
-    first = test[0][1]
+    # Select the stable error for a directly replayable CLI example.
+    first = next((x for i, x, _ in test if i == 106), test[0][1])
     request = dict(
         schema_version="leanverifier.request.v1",
         dimension=2,
@@ -90,16 +91,23 @@ def replay(negative: int) -> dict[str, object]:
     return {"model": model, "request": request, "heldout": results}
 
 
+def case_name(label: int, fold: int) -> str:
+    """Preserve the original paths for the first split."""
+    suffix = f"-fold{fold}" if fold else ""
+    return f"{label}-{label + 1}{suffix}"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", type=Path, help="Write new fixtures to a fresh directory")
     args = parser.parse_args()
     if args.write:
         args.write.mkdir(parents=True, exist_ok=False)
-    for label in (0, 1):
-        output = replay(label)
+    for fold, label in product(range(5), (0, 1)):
+        output = replay(label, fold)
+        prefix = case_name(label, fold)
         for key, value in output.items():
-            name = f"{label}-{label + 1}-{key}.json"
+            name = f"{prefix}-{key}.json"
             if args.write:
                 (args.write / name).write_bytes(encode(value) + b"\n")
             elif (ROOT / name).read_bytes() != encode(value) + b"\n":
@@ -107,7 +115,7 @@ def main() -> None:
         records = output["heldout"]
         counts = {key: sum(r[key] for r in records) for key in ("correct", "strict", "stable")}
         counts["correct_and_stable"] = sum(r["correct"] and r["stable"] for r in records)
-        print(f"Classes {label}/{label + 1}, n={len(records)}: {counts}")
+        print(f"Fold {fold}, classes {label}/{label + 1}, n={len(records)}: {counts}")
 
 
 if __name__ == "__main__":

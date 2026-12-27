@@ -8,9 +8,9 @@
 
 ## What does a failed margin check tell you?
 
-Download [LeanVerifier.html](examples/LeanVerifier.html) using GitHub’s download raw file button and open it locally in a modern browser. Choose **Exact boundary** and switch the reference input. The result changes even though the absolute margin stays fixed. Choose the last Iris model at radius 1/10 to inspect row 70. Saved JSON records the calculation only. Lean runs separately.
+Download [LeanVerifier.html](examples/LeanVerifier.html) using GitHub’s download raw file button and open it locally in a modern browser. Choose **Exact boundary** and switch the reference input. The result changes even though the absolute margin stays fixed. Compare **Row 70** with **Row 106** at radius 1/10. Both predictions are wrong. Only one changes within the box. Saved JSON records the calculation only. Lean runs separately.
 
-To retrain the two [Iris classifiers](examples/iris/README.md) and check the recorded results, run `python scripts/iris_replay.py`.
+To retrain the ten [Iris classifiers](examples/iris/README.md) and check the recorded results, run `python scripts/iris_replay.py`.
 
 Run this from the checkout with Python 3.11+. No dependencies or Lean installation are needed for the example.
 

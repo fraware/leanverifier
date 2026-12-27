@@ -1,8 +1,9 @@
-"""Reconstruct every Iris row and replay a single file of 40 closed Lean goals."""
+"""Reconstruct every Iris row and replay a single file of 200 closed Lean goals."""
 
 import json
 import subprocess
 from fractions import Fraction
+from itertools import product
 from pathlib import Path
 
 import pytest
@@ -11,7 +12,7 @@ from leanverifier.canonicalize import classify, margin_ok, score
 from leanverifier.generator import _lean_rat, _lean_vec
 from leanverifier.manifest import load_model_path, load_request_path
 from scripts.audit_axioms import check_axiom_set, parse_axiom_blocks
-from scripts.iris_replay import EPS, ROOT, encode, replay
+from scripts.iris_replay import EPS, ROOT, case_name, encode, replay
 
 pytestmark = pytest.mark.integration
 
@@ -20,15 +21,15 @@ def iris_goals() -> tuple[str, list[str]]:
     """Only numeric terms from validated manifests or Fractions enter Lean source."""
     lines = ["import LeanVerifier", "open LeanVerifier AffineBinaryClassifier"]
     names = []
-    for label in (0, 1):
-        output = replay(label)
-        prefix = f"{label}-{label + 1}"
+    for fold, label in product(range(5), (0, 1)):
+        output = replay(label, fold)
+        prefix = case_name(label, fold)
         for key, value in output.items():
             assert (ROOT / f"{prefix}-{key}.json").read_bytes() == encode(value) + b"\n"
         model = load_model_path(ROOT / f"{prefix}-model.json")
         request = load_request_path(ROOT / f"{prefix}-request.json")
         assert model.digest == request.model_digest and request.epsilon == EPS
-        namespace = f"IrisPair{label}"
+        namespace = f"IrisPair{label}Fold{fold}"
         lines += [
             f"namespace {namespace}",
             "def M : AffineBinaryClassifier 2 := "
@@ -36,7 +37,8 @@ def iris_goals() -> tuple[str, list[str]]:
         ]
         records = output["heldout"]
         assert len(records) == 20
-        assert request.reference_input == list(map(Fraction, records[0]["input"]))
+        selected = next((r for r in records if r["row"] == 106), records[0])
+        assert request.reference_input == list(map(Fraction, selected["input"]))
         for i, record in enumerate(records):
             point = list(map(Fraction, record["input"]))
             center = score(model.weights, model.bias, point)
@@ -61,11 +63,18 @@ def iris_goals() -> tuple[str, list[str]]:
 
 def test_iris_reconstruction() -> None:
     source, names = iris_goals()
-    assert len(set(names)) == 40
-    assert source.count("¬ LocallyRobustAt") == 1
+    assert len(set(names)) == 200
+    assert source.count("¬ LocallyRobustAt") == 12
     assert [
         r["row"] for r in json.loads((ROOT / "1-2-heldout.json").read_text()) if not r["stable"]
     ] == [70]
+    errors = [
+        r["row"]
+        for fold in range(5)
+        for r in replay(1, fold)["heldout"]
+        if r["stable"] and not r["correct"]
+    ]
+    assert errors == [106]
 
 
 @pytest.mark.lean
