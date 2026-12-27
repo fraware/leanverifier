@@ -293,6 +293,8 @@ def main() -> int:
         for e in errors:
             print(f" - {e}", file=sys.stderr)
         return 5
+    if args.exact:
+        print(report_text)
     print("AXIOM AUDIT PASSED")
     if args.generated:
         print(f"Generated modules audited: {len(args.generated)}")

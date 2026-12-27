@@ -20,7 +20,7 @@ Reserve the word **Supported** for claims that pass the signed release-authoriza
 | LV-C005 | Canonical JSON model/request/result schemas over rational strings | Implemented | Validation incomplete | Packaged `leanverifier.resources/schemas`; checkout `schemas/` mirror; `docs/model-format.md`; schema tests | UTF-8; canonical rational grammar | JSON floats; duplicate keys |
 | LV-C006 | Deterministic safe Lean generation + CLI verify semantics | Implemented | Validation incomplete | `src/leanverifier/`; evidence bundle + inspect; integration/mutation/security/docs-commands | Isolated workspace; pinned toolchain offline after fetch; concrete axiom audit before `verified` | Web upload path; public RC attestation blocked until signed R-08 checklist |
 | LV-C007 | Exact rational closed-box equivalence, including ties | Implemented | Validation incomplete | LeanVerifier/Theorem/ExactBox.lean, robust_iff_endpoints. Opt-in CLI via verify --exact. Default remains strict. |
-| LV-C009 | Exact v2 decision and replay | Implemented | Validation incomplete | docs/exact-contract.md. Lean proves stability or its negation. The witness is checked in Python. |
+| LV-C009 | Exact v2 decision and replay | Implemented | Validation incomplete | docs/exact-contract.md. Lean proves stability or its negation. Lean checks the literal witness and Python recomputes it. |
 | LV-C008 | Offline calculation and five-fold Iris classifier replays | Implemented | Validation incomplete | examples/LeanVerifier.html and examples/iris. Only the fixed propositions in the Lean integration test enter the kernel. |
 
 ## Distribution and release (not Supported)

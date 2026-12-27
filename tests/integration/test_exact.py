@@ -85,7 +85,7 @@ def test_inspect_recomputes_witness(tmp_path: Path) -> None:
 
 @pytest.mark.positive
 @pytest.mark.lean
-@pytest.mark.parametrize(("center", "code"), [(-1, 0), (1, 9)])
+@pytest.mark.parametrize(("center", "code"), [(-1, 0), (1, 9), (0, 9)])
 def test_exact_ties_and_replay(tmp_path: Path, center: int, code: int) -> None:
     args = inputs(tmp_path, center)
     out = tmp_path / "evidence"
@@ -93,6 +93,28 @@ def test_exact_ties_and_replay(tmp_path: Path, center: int, code: int) -> None:
     assert main(["verify", "--exact", *args, "--output", str(out)]) == code
     result = inspect_bundle(out)
     assert result["status"] == ("verified" if code == 0 else "refuted")
-    assert result.get("counterexample") == (["1/2", "1/2"] if code else None)
+    expected = {-1: None, 1: ["1/2", "1/2"], 0: ["1/2", "-1/2"]}
+    assert result.get("counterexample") == expected[center]
+    report = (out / "axiom-report.txt").read_text(encoding="utf-8")
+    assert result["generated_module"] + ".certified" in report
+    assert "robust_iff_endpoints" in report
     assert result["axiom_audit"] == "passed"
     assert main(["inspect", str(out), "--rerun"]) == 0
+
+
+@pytest.mark.positive
+@pytest.mark.lean
+@pytest.mark.parametrize(("fold", "row", "code"), [(0, 70, 9), (1, 106, 0)])
+def test_exact_iris_decisions(tmp_path: Path, fold: int, row: int, code: int) -> None:
+    root = Path(__file__).resolve().parents[2] / "examples" / "iris"
+    prefix = "1-2-fold1" if fold else "1-2"
+    model = root / f"{prefix}-model.json"
+    records = json.loads((root / f"{prefix}-heldout.json").read_bytes())
+    point = next(record["input"] for record in records if record["row"] == row)
+    request = tmp_path / "request.json"
+    request.write_text(json.dumps(make_request(json.loads(model.read_bytes()), point, "1/10")))
+    out = tmp_path / "bundle"
+    args = ["verify", "--exact", "--model", str(model), "--request", str(request)]
+    assert main([*args, "--output", str(out)]) == code
+    result = inspect_bundle(out)
+    assert result.get("counterexample") == (["47/10", "17/10"] if row == 70 else None)

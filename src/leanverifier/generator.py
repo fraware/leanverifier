@@ -111,9 +111,32 @@ def render_module(
     eps = _lean_rat(request.epsilon)
     fin_sum = _fin_sum_lemma(model.dimension)
 
-    if exact:
-        neg = "" if counterexample(model, request) is None else "¬ "
-        proof = f"""theorem certified : {neg}LocallyRobustAt M x eps := by
+    corner = counterexample(model, request) if exact else None
+    extra_import = ""
+    if corner is not None:
+        extra_import = "\nimport Mathlib.Tactic.FinCases"
+        witness = _lean_vec([Fraction(v) for v in corner])
+        pos, nonpos = (
+            ("x", "witness")
+            if score(model.weights, model.bias, request.reference_input) > 0
+            else ("witness", "x")
+        )
+        proof = f"""def witness : Vec {model.dimension} := {witness}
+
+theorem certified : (¬ LocallyRobustAt M x eps) ∧ InLinfBall x eps witness ∧
+    classify M witness ≠ classify M x := by
+  refine ⟨?_, ?_, ?_⟩
+  · rw [robust_iff_endpoints M x eps eps_nonneg]
+    norm_num [M, x, eps, weightL1, Vec.l1Norm, score, {fin_sum}]
+  · intro i
+    fin_cases i <;> norm_num [witness, x, eps]
+  · have hp : 0 < score M {pos} := by
+      norm_num [score, M, {pos}, {fin_sum}]
+    have hn : ¬ 0 < score M {nonpos} := by
+      norm_num [score, M, {nonpos}, {fin_sum}]
+    simp [classify, hp, hn]"""
+    elif exact:
+        proof = f"""theorem certified : LocallyRobustAt M x eps := by
   rw [robust_iff_endpoints M x eps eps_nonneg]
   norm_num [M, x, eps, weightL1, Vec.l1Norm, score, {fin_sum}]"""
     else:
@@ -131,7 +154,7 @@ theorem certified : LocallyRobustAt M x eps :=
 -/
 import LeanVerifier.Theorem.{theorem_module}
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.NormNum{extra_import}
 
 namespace {name}
 
